@@ -48,6 +48,21 @@ You need Node.js 20 or newer and npm.
 4. Create an account in the app and verify your email. On the setup screen, tick what the shop
    sells, or choose **Explore with sample data** to look around a ready-made shop.
 
+## Host the web demo on Vercel
+
+The web build can run with no Supabase at all, for a test link. With no
+`EXPO_PUBLIC_SUPABASE_*` variables (or with `EXPO_PUBLIC_DEMO_MODE=1`) it skips sign-in,
+gives each browser its own test shop and keeps that shop's data in the browser. Backup and
+telemetry are off. Phone builds are unaffected.
+
+`vercel.json` already sets the build (`npm run build:web`), the output folder (`dist`) and
+the rewrite that lets links like `/sales` load on refresh. To deploy:
+
+1. In Vercel, **Add New → Project**, import this GitHub repository and keep the detected settings.
+2. Leave environment variables empty for the demo. (Add `EXPO_PUBLIC_DEMO_MODE=1` if the
+   Supabase keys are ever set on the project but the demo should stay offline.)
+3. **Deploy**, then share the `*.vercel.app` link.
+
 ## Where the data lives
 
 `EXPO_PUBLIC_STORE` in `.env` picks the storage:

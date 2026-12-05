@@ -7,6 +7,7 @@ import PressableScale from '../../components/ui/PressableScale'
 import PrimaryButton from '../../components/ui/PrimaryButton'
 import { useAuth } from '../../providers/AuthProvider'
 import { supabase } from '../../lib/supabase'
+import { DEMO_MODE } from '../../lib/demoMode'
 import { useStore } from '../../store'
 import { track, trackOnboarding } from '../../lib/telemetry'
 import {
@@ -63,7 +64,8 @@ export default function OnboardingScreen() {
    * back. It cannot be `!shopName`: that would unmount the field on the first
    * keystroke, taking the keyboard and the half-typed name with it.
    */
-  const [askShopName, setAskShopName] = useState(false)
+  // The web demo has no account or profile row to read the shop name from, so ask for it
+  const [askShopName, setAskShopName] = useState(DEMO_MODE)
   const [step, setStep] = useState(0)
   // Set once, on mount, so the completed event can report how long setup took
   const [startedAt] = useState(() => Date.now())
@@ -77,7 +79,7 @@ export default function OnboardingScreen() {
   // The names were given at sign-up and live on the profile row. Pulling them
   // here is what connects the account to the shop the app then shows.
   useEffect(() => {
-    if (!userId) return
+    if (!userId || DEMO_MODE) return
     let alive = true
     supabase
       .from('profiles')
@@ -131,7 +133,7 @@ export default function OnboardingScreen() {
   /** The shop name can be edited here, so it has to go back to the profile row too. */
   function saveNames() {
     const trimmed = shopName.trim()
-    if (userId && trimmed) {
+    if (userId && trimmed && !DEMO_MODE) {
       void supabase.from('profiles').update({ shop_name: trimmed }).eq('id', userId)
     }
     return { ownerName: ownerName.trim() || 'Owner', storeName: trimmed || 'My shop' }

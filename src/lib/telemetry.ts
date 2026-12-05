@@ -10,6 +10,7 @@
  * .env has no credentials.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { DEMO_MODE } from './demoMode'
 
 export type TelemetryType =
   | 'sale_started'
@@ -52,6 +53,8 @@ async function writeQueue(events: BufferedEvent[]) {
 }
 
 async function getClient() {
+  // Web demo has no Supabase behind it: nothing to send, nothing to restore
+  if (DEMO_MODE) return null
   try {
     const mod = await import('./supabase')
     return mod.supabase
