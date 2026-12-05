@@ -12,6 +12,7 @@
  * offline.
  */
 import { actions as A, type AppState } from '../core'
+import { DEMO_MODE } from './demoMode'
 
 /** Matches AppState.version. A row written by a newer app is refused, not guessed at. */
 export const SCHEMA_VERSION = 1
@@ -19,6 +20,8 @@ export const SCHEMA_VERSION = 1
 export type BackupStatus = 'idle' | 'pushing' | 'backed-up' | 'error'
 
 async function getClient() {
+  // Web demo has no Supabase behind it: nothing to send, nothing to restore
+  if (DEMO_MODE) return null
   try {
     const mod = await import('./supabase')
     return mod.supabase

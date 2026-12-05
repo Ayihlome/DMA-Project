@@ -1,6 +1,7 @@
 import type { AuthError, Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { DEMO_MODE } from '@/lib/demoMode';
 import { supabase } from '@/lib/supabase';
 
 export type AuthState = {
@@ -24,7 +25,10 @@ export type AuthState = {
  * the shop itself works. Ignored outside development, so a release build always signs in.
  * Remove the line (and restart Expo) to sign in normally again.
  */
-const SKIP_AUTH = typeof __DEV__ !== 'undefined' && __DEV__ ? process.env.EXPO_PUBLIC_SKIP_AUTH : undefined
+const DEV_SKIP_AUTH = typeof __DEV__ !== 'undefined' && __DEV__ ? process.env.EXPO_PUBLIC_SKIP_AUTH : undefined
+// The web demo (no Supabase, see lib/demoMode) always uses the same test shop, so a
+// tester's data is still there when they reload or come back
+const SKIP_AUTH = DEMO_MODE ? '1' : DEV_SKIP_AUTH
 
 /** Same id every run for "1", so the test shop's data is still there after a reload. */
 const SAME_TEST_OWNER = '00000000-0000-4000-8000-000000007e57'
