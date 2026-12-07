@@ -135,8 +135,25 @@ export const sqliteShop: MakeStorage = (ctx) => {
           }),
         )
       }
+      // A restaurant's count is also kept as a stock take
       case 'setStockCounts':
-        return one('setStockCounts', () => useCases.setStockCounts({ counts: c.counts, at: c.at }))
+        return one('setStockCounts', () => useCases.setStockCounts({ counts: c.counts, at: c.at })).then(async (errors) =>
+          prev.stockTakes === next.stockTakes
+            ? errors
+            : [...errors, ...(await one('saveStockTakes', () => useCases.saveStockTakes({ list: next.stockTakes ?? [] })))],
+        )
+      // Each ingredient it took off is a stock movement with its own reason, as for offcuts
+      case 'waste':
+        return (async () => {
+          const e = c.entry
+          const reason = c.undo ? 'waste_undo' : 'waste'
+          const errors: string[] = []
+          for (const l of e.lines) {
+            errors.push(...(await one(`adjustStock ${l.productId}`, () => useCases.adjustStock({ productID: l.productId, delta: (c.undo ? 1 : -1) * l.qty, reason }))))
+          }
+          errors.push(...(await one('saveWaste', () => useCases.saveWaste({ list: next.waste ?? [] }))))
+          return errors
+        })()
       // The store has already given every product a uuid
       case 'finishOnboarding': {
         const { products, profile } = next

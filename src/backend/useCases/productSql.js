@@ -42,6 +42,7 @@ export async function insertProduct(tx, p, now) {
     ...(p.minCut !== undefined ? { minCut: p.minCut } : {}),
     ...(p.cutStep !== undefined ? { cutStep: p.cutStep } : {}),
     ...(p.widthCm !== undefined ? { widthCm: p.widthCm } : {}),
+    ...(p.area ? { area: p.area } : {}),
   };
   const row = {
     id: p.id,

@@ -1,4 +1,5 @@
 // import RecipeComponent from "domain/recipe.js"
+import { roundQty, STOCK_EPSILON } from "../lib/quantity";
 
 class StockUpdateResult {
   constructor(success, deductions = [], errors = [], noRecipe = false) {
@@ -46,7 +47,7 @@ class RecipeEngine {
     }
     const deductions = [...deductionTotals].map(([productID, quantity]) => ({
       productID,
-      quantity,
+      quantity: roundQty(quantity),
     }));
 
     //3. Validate before stock changes
@@ -68,23 +69,6 @@ class RecipeEngine {
     return new StockUpdateResult(true, deductions, []);
   }
 
-  async calcDeductions(saleLineItem) {
-    const preview = await this.previewDeductions(saleLineItem);
-    if (!preview.success) return preview;
-
-    const updates = [];
-    for (const deduction of preview.deductions) {
-      updates.push(
-        await this.stockRepository.deductStock(
-          deduction.productID,
-          deduction.quantity,
-        ),
-      );
-    }
-
-    return new StockUpdateResult(true, updates, []);
-  }
-
   async checkStock(productID, quantity) {
     // check current stock of that item
     const stockItem = await this.stockRepository.getStockByProductId(productID);
@@ -93,7 +77,7 @@ class RecipeEngine {
       return false;
     }
     //checks if there is enough to be sold
-    return stockItem.quantityOnHand >= quantity;
+    return stockItem.quantityOnHand + STOCK_EPSILON >= quantity;
   }
 }
 

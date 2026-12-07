@@ -18,4 +18,5 @@ export const spaza: Bundle = {
   ...withCapabilities(['recipes', 'priceOptions', 'untracked']),
   // LOW_DAYS and TARGET_DAYS in inventory.ts (not imported: inventory reads the bundle)
   stock: { lowDays: 4, restockDays: 7 },
+  areas: [],
 }

@@ -139,6 +139,8 @@ export function createLoadShopUseCase({
           ...(Number.isFinite(m.minCut) ? { minCut: m.minCut } : {}),
           ...(Number.isFinite(m.cutStep) ? { cutStep: m.cutStep } : {}),
           ...(Number.isFinite(m.widthCm) ? { widthCm: m.widthCm } : {}),
+          // Storage area, for counting area by area
+          ...(typeof m.area === "string" && m.area ? { area: m.area } : {}),
           ...(row.sold_without_recipe > 0
             ? { soldWithoutRecipe: Number(row.sold_without_recipe) }
             : {}),
@@ -219,6 +221,14 @@ export function createLoadShopUseCase({
       ...(Array.isArray(json(settings.offcuts, null)) &&
       json(settings.offcuts, []).length
         ? { offcuts: json(settings.offcuts, []) }
+        : {}),
+      ...(Array.isArray(json(settings.stockTakes, null)) &&
+      json(settings.stockTakes, []).length
+        ? { stockTakes: json(settings.stockTakes, []) }
+        : {}),
+      ...(Array.isArray(json(settings.waste, null)) &&
+      json(settings.waste, []).length
+        ? { waste: json(settings.waste, []) }
         : {}),
       ...(Array.isArray(json(settings.unlinkedBarcodes, null)) &&
       json(settings.unlinkedBarcodes, []).length

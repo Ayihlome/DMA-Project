@@ -19,7 +19,7 @@
  */
 import type { CategoryKey, Family, Portion, Product, RecipeLine } from './types'
 import { CATEGORIES } from './types'
-import { recipeCost } from './inventory'
+import { recipeCost } from './recipeCost'
 
 /** A product before it becomes one: no icon (derived) and no stock (always 0). */
 export type Template = {
@@ -53,6 +53,8 @@ export type PackKey =
   | 'drinks' | 'snacks' | 'bread' | 'groceries' | 'sweets' | 'airtime' | 'kotas'
   // fabric shop (src/bundles/fabric.ts)
   | 'fabrics' | 'lining' | 'haberdashery' | 'trims'
+  // takeaway (src/bundles/restaurant.ts); it also uses 'kotas' and 'drinks'
+  | 'kitchen' | 'packaging'
 
 export type StarterPack = {
   key: PackKey

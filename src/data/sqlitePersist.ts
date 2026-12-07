@@ -45,6 +45,7 @@ export function productMeta(p: Product) {
   if (p.minCut !== undefined) meta.minCut = p.minCut
   if (p.cutStep !== undefined) meta.cutStep = p.cutStep
   if (p.widthCm !== undefined) meta.widthCm = p.widthCm
+  if (p.area) meta.area = p.area
   return meta
 }
 

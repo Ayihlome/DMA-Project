@@ -25,12 +25,16 @@ class KPICalculator {
   }
 
   async calcSalesVelocity(productID) {
-    // total units sold in the rolling window / window length = units per day
-    const totalDeducted = await this.stockRepository.getTotalDeducted(
-      productID,
-      this.windowDays,
-    );
-    return totalDeducted / this.windowDays;
+    // units sold in the rolling window / days the product has been tracked in it = units per day
+    const [totalDeducted, firstAt] = await Promise.all([
+      this.stockRepository.getTotalDeducted(productID, this.windowDays),
+      this.stockRepository.getFirstMovementAt(productID),
+    ]);
+    // a product added 3 days ago is averaged over 3 days, not 30 (at least 1 day, so day one isn't wild)
+    const trackedDays = firstAt
+      ? (Date.now() - new Date(firstAt).getTime()) / 86400000
+      : this.windowDays;
+    return totalDeducted / Math.min(this.windowDays, Math.max(1, trackedDays));
   }
 
   async calcDaysRemaining(productID) {

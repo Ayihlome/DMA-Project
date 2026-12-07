@@ -10,6 +10,7 @@
     "dismissUnlinkedBarcode",
     "finishOnboarding",
     "linkBarcode",
+    "logWaste",
     "makeOffcut",
     "noteUnlinkedBarcode",
     "online",
@@ -35,6 +36,7 @@
     "state",
     "undoOffcut",
     "undoRestock",
+    "undoWaste",
     "updateMaterial",
     "updateProduct",
     "updateProfile",
@@ -59,12 +61,15 @@
     "restockDay?",
     "sales",
     "sellGrid?",
+    "stockTakes?",
     "suppliers",
     "unlinkedBarcodes?",
     "version",
-    "voidedSales?"
+    "voidedSales?",
+    "waste?"
   ],
   "Product": [
+    "area?",
     "barcodes?",
     "category",
     "composite?",

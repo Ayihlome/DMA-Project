@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import NetInfo from '@react-native-community/netinfo'
-import { actions as A, type AppState, type Offcut, type Product, type Purchase, type StoreApi } from './core'
+import { actions as A, type AppState, type Offcut, type Product, type Purchase, type StoreApi, type WasteEntry } from './core'
 import type { BackupStatus } from './lib/cloudBackup'
 import { uuidify } from './data/sqlitePersist'
 import { localShop } from './data/localShop'
@@ -55,6 +55,8 @@ export type Change =
   | { type: 'setBusiness'; business: string }
   /** Metres moved off a fabric into the Offcuts item (or back, on undo). The item may be new. */
   | { type: 'offcut'; offcut: Offcut; undo?: boolean }
+  /** Stock thrown away (or put back, on undo). */
+  | { type: 'waste'; entry: WasteEntry; undo?: boolean }
 
 /** Where one owner's shop is kept. Made fresh for each owner who signs in. */
 export type ShopStorage = {
@@ -273,6 +275,16 @@ export function ShopStoreProvider({ children, fallback, ownerId = null, storage:
       undoOffcut: (offcutId) => {
         const offcut = cur().offcuts?.find((o) => o.id === offcutId)
         if (offcut) apply(A.undoOffcut(cur(), offcutId), { type: 'offcut', offcut, undo: true })
+      },
+      logWaste: (input) => {
+        const r = A.logWaste(cur(), input)
+        if (!r.ok || !r.state || !r.entry) return { ok: false, message: r.message }
+        apply(r.state, { type: 'waste', entry: r.entry })
+        return { ok: true, message: r.message, entry: r.entry }
+      },
+      undoWaste: (wasteId) => {
+        const entry = cur().waste?.find((w) => w.id === wasteId)
+        if (entry) apply(A.undoWaste(cur(), wasteId), { type: 'waste', entry, undo: true })
       },
     }
     return api

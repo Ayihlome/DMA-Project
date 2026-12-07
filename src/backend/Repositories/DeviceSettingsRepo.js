@@ -15,6 +15,8 @@ export const SETTINGS_KEYS = {
   unlinkedBarcodes: "unlinkedBarcodes",
   business: "business",
   offcuts: "offcuts",
+  stockTakes: "stockTakes",
+  waste: "waste",
   ownerId: "owner", // DeviceRepo.setOwner stores the signed-in account under this key
 };
 

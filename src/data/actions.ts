@@ -3,9 +3,11 @@
  * current state and returns the next one (including its sync-queue entry), so both apps
  * apply exactly the same business rules; only persistence differs per platform.
  */
-import type { AppState, CategoryKey, Family, Offcut, PaymentMethod, Portion, Product, Profile, Purchase, PurchaseLine, RecipeLine, SaleLine, SellGridSettings, SyncOp } from './types'
+import type { AppState, CategoryKey, Family, Offcut, PaymentMethod, Portion, Product, Profile, Purchase, PurchaseLine, RecipeLine, SaleLine, SellGridSettings, SyncOp, WasteEntry, WasteReason } from './types'
 import { QUICK_AMOUNT_ID } from './types'
-import { deductionsFor, productById, recipeCost, stockItems } from './inventory'
+import { deductionsFor, productById, recipeCost, stockItems, unitQty } from './inventory'
+import { stockTakeFrom } from '../bundles/capabilities/stockTakes'
+import { isWasteReason, WASTE_REASONS } from '../bundles/capabilities/waste'
 import { createSeedState } from './seed'
 import { bundleFor, isBusiness } from '../bundles'
 import { isByLength, materialColours } from '../bundles/capabilities/lengthSale'
@@ -122,6 +124,9 @@ export type StoreApi = {
   /** Moves metres off a fabric into the Offcuts item. `offcut.id` is what undoOffcut takes. */
   makeOffcut: (input: OffcutInput) => Result & { offcut?: Offcut }
   undoOffcut: (offcutId: string) => void
+  /** "Throw away" with a reason. `entry.id` is what undoWaste takes. */
+  logWaste: (input: WasteInput) => Result & { entry?: WasteEntry }
+  undoWaste: (wasteId: string) => void
 }
 
 export type MenuItemInput = {
@@ -656,6 +661,49 @@ export function makeOffcut(
   }
 }
 
+export type WasteInput = { productId: string; qty: number; reason: WasteReason }
+
+/**
+ * "Throw away": takes it off stock with a reason. A made item (a burnt kota) takes off what its
+ * recipe uses. Logged waste is never a sale: it adds nothing to takings.
+ */
+export function logWaste(s: AppState, input: WasteInput, now = Date.now()): Result & { state?: AppState; entry?: WasteEntry } {
+  const p = productById(s, input.productId)
+  if (!p || p.untracked) return { ok: false, message: 'That item has no stock to throw away.' }
+  if (!(input.qty > 0)) return { ok: false, message: 'Enter how many were thrown away.' }
+  if (!isWasteReason(input.reason)) return { ok: false, message: 'Pick why it was thrown away.' }
+  const qty = Math.round(input.qty * 1000) / 1000
+  const lines = [...deductionsFor(s, [{ productId: p.id, qty }])].map(([productId, n]) => ({ productId, qty: Math.round(n * 1000) / 1000 }))
+  if (!lines.length) return { ok: false, message: `${p.name} has no recipe yet, so there is nothing to take off.` }
+  const cost = (id: string) => productById(s, id)?.cost ?? 0
+  const entry: WasteEntry = {
+    id: `waste-${uid()}`,
+    at: now,
+    productId: p.id,
+    qty,
+    reason: input.reason,
+    lines,
+    value: Math.round(lines.reduce((t, l) => t + l.qty * cost(l.productId), 0) * 100) / 100,
+  }
+  const off = new Map(lines.map((l) => [l.productId, l.qty]))
+  const products = s.products.map((x) => (off.has(x.id) ? { ...x, stock: Math.round((x.stock - off.get(x.id)!) * 1000) / 1000 } : x))
+  return {
+    ok: true,
+    message: `Logged ${unitQty(p, qty)} of ${p.name} as ${WASTE_REASONS.find((r) => r.key === input.reason)!.label.toLowerCase()}.`,
+    entry,
+    state: queued({ ...s, products, waste: [...(s.waste ?? []), entry] }, 'stock', 'update', now),
+  }
+}
+
+/** Undo on the toast: puts the stock back and drops the entry. */
+export function undoWaste(s: AppState, wasteId: string): AppState {
+  const w = s.waste?.find((x) => x.id === wasteId)
+  if (!w) return s
+  const back = new Map(w.lines.map((l) => [l.productId, l.qty]))
+  const products = s.products.map((x) => (back.has(x.id) ? { ...x, stock: Math.round((x.stock + back.get(x.id)!) * 1000) / 1000 } : x))
+  return queued({ ...s, products, waste: s.waste!.filter((x) => x.id !== wasteId) }, 'stock', 'update')
+}
+
 /** Undo on the toast: puts the metres back and takes the pieces off. */
 export function undoOffcut(s: AppState, offcutId: string): AppState {
   const o = s.offcuts?.find((x) => x.id === offcutId)
@@ -868,11 +916,14 @@ export const isFullCount = (s: AppState, counts: StockCounts) =>
 export function setStockCounts(s: AppState, counts: StockCounts, now = Date.now()): AppState {
   const full = isFullCount(s, counts)
   const counted = Object.keys(counts).length > 0
+  // Restaurants keep every count, for the period report; built before the counts replace the stock
+  const take = counted && bundleFor(s).has('stockTakes') ? stockTakeFrom(s, counts, `take-${uid()}`, now) : null
   return queued(
     {
       ...s,
       products: withCounts(s.products, counts),
       ...(full ? { lastCountAt: now, partialCountAt: undefined } : counted ? { partialCountAt: now } : {}),
+      ...(take?.lines.length ? { stockTakes: [...(s.stockTakes ?? []), take] } : {}),
     },
     'stock',
     'update',

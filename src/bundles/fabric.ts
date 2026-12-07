@@ -152,4 +152,5 @@ export const fabric: Bundle = {
   commonBrands: () => [],
   ...withCapabilities(['lengthSale', 'offcuts']),
   stock: { lowDays: 14, restockDays: 30 },
+  areas: [],
 }

@@ -2,9 +2,11 @@ export type CategoryKey =
   | 'bakery' | 'dairy' | 'pantry' | 'hot' | 'beverages' | 'ingredients' | 'other'
   // fabric shop
   | 'fabric' | 'lining' | 'notions' | 'trims' | 'offcuts'
+  // takeaway / small restaurant
+  | 'meat' | 'produce' | 'packaging'
 
 /** The kind of business, which picks its bundle (src/bundles). */
-export type BusinessKey = 'spaza' | 'fabric'
+export type BusinessKey = 'spaza' | 'fabric' | 'restaurant'
 
 export type RecipeLine = { productId: string; qty: number }
 
@@ -102,6 +104,36 @@ export type Product = {
   cutStep?: number
   /** Fabric width in cm, shown on the tile. */
   widthCm?: number
+  /**
+   * Where it is kept ("Fridge", "Dry store"), for shops whose bundle counts by storage area.
+   * Absent = the bundle's default for its category.
+   */
+  area?: string
+}
+
+/** One item in a saved stock take: what the app expected, what was counted, and its cost then. */
+export type StockTakeLine = { productId: string; expected: number; counted: number; cost: number }
+
+/**
+ * A saved count, kept for the variance and food cost report. `full` = every stock item was
+ * counted. Only shops whose bundle has the `stockTakes` capability keep them.
+ */
+export type StockTake = { id: string; at: number; full: boolean; lines: StockTakeLine[] }
+
+export type WasteReason = 'spoiled' | 'burnt' | 'dropped' | 'returned' | 'expired' | 'staff' | 'comp'
+
+/**
+ * Something thrown away, eaten by staff or given free. `lines` is what came off stock (a burnt
+ * kota's ingredients, or the item itself), and `value` what that cost.
+ */
+export type WasteEntry = {
+  id: string
+  at: number
+  productId: string
+  qty: number
+  reason: WasteReason
+  lines: { productId: string; qty: number }[]
+  value: number
 }
 
 /**
@@ -281,6 +313,10 @@ export type AppState = {
   unlinkedBarcodes?: UnlinkedBarcode[]
   /** Offcuts made, oldest first (fabric shops). Absent = none. */
   offcuts?: Offcut[]
+  /** Saved counts, oldest first (bundles with `stockTakes`). Absent = none. */
+  stockTakes?: StockTake[]
+  /** The waste log, oldest first (bundles with `waste`). Absent = none. */
+  waste?: WasteEntry[]
 }
 
 export type VoidedSale = Sale & { voidedAt: number }

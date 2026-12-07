@@ -64,7 +64,7 @@ describe('the bundle', () => {
 
   it('lists Coming soon types for setup, which cannot be picked', () => {
     expect(SHOP_TYPES.map((t) => [t.key, t.status])).toEqual([
-      ['spaza', 'ready'], ['fabric', 'ready'], ['clothing', 'soon'], ['accessories', 'soon'],
+      ['spaza', 'ready'], ['fabric', 'ready'], ['restaurant', 'ready'], ['clothing', 'soon'], ['accessories', 'soon'],
     ])
     expect(isBusiness('clothing')).toBe(false)
     const s = shop([], { business: undefined })

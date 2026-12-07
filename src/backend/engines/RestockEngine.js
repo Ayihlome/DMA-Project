@@ -20,16 +20,15 @@ class RestockEngine {
     this.supplierPriceRepository = supplierPriceRepository;
   }
 
-  calcUrgency(kpiSnapshot) {
+  // stockOnHand matters on its own: an empty shelf has no recent sales, so no days remaining
+  calcUrgency(kpiSnapshot, stockOnHand) {
     const daysRemaining = kpiSnapshot.daysOfStockRemaining;
 
-    if (daysRemaining == null) {
-      return "OK";
-    } else if (daysRemaining <= 7) {
-      return "Low Stock";
-    } else {
-      return "OK";
-    }
+    if (stockOnHand != null && stockOnHand <= 0) return "Critical";
+    if (daysRemaining == null) return "OK";
+    if (daysRemaining <= 2) return "Critical";
+    if (daysRemaining <= 7) return "Low Stock";
+    return "OK";
   }
 
   rankByUrgency(products) {
@@ -38,15 +37,15 @@ class RestockEngine {
     const ranked = products.map((product) => ({
       product: product.product,
       kpiSnapshot: product.kpiSnapshot,
-      urgency: this.calcUrgency(product.kpiSnapshot),
+      urgency: this.calcUrgency(product.kpiSnapshot, product.product?.stock),
     }));
 
+    // out of stock (no days remaining) sorts as 0 days
+    const days = (x) => x.kpiSnapshot.daysOfStockRemaining ?? 0;
     ranked.sort((a, b) => {
       const tierDiff = urgencyOrder[a.urgency] - urgencyOrder[b.urgency];
       if (tierDiff !== 0) return tierDiff;
-      return (
-        a.kpiSnapshot.daysOfStockRemaining - b.kpiSnapshot.daysOfStockRemaining
-      );
+      return days(a) - days(b);
     });
 
     return ranked;
@@ -111,13 +110,15 @@ class RestockEngine {
     cart,
     budgetLimit,
   ) {
-    const urgency = this.calcUrgency(kpiSnapshot);
+    const urgency = this.calcUrgency(kpiSnapshot, product?.stock);
     const { cheapest, comparisons } = supplierResult;
 
     const explanationParts = [];
 
     explanationParts.push(
-      `${kpiSnapshot.daysOfStockRemaining} day(s) of stock remaining.`,
+      kpiSnapshot.daysOfStockRemaining == null
+        ? `Out of stock.`
+        : `${kpiSnapshot.daysOfStockRemaining} day(s) of stock remaining.`,
     );
 
     const nextCheapest = comparisons.find((c) => !c.isCheapest);

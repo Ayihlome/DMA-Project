@@ -12,18 +12,6 @@ class StockRepository {
     return rows[0] ?? null;
   }
 
-  deductStock(productId, quantity) {
-    return db.execute(
-      `
-                UPDATE stock_items
-                SET quantity_on_hand =
-                    quantity_on_hand - ?
-                WHERE product_id = ?
-            `,
-      [quantity, productId],
-    );
-  }
-
   async getTotalDeducted(productID, windowDays) {
     const since = new Date(
       Date.now() - windowDays * 24 * 60 * 60 * 1000,
@@ -113,6 +101,14 @@ class StockRepository {
       });
     }
     return { productID, quantityOnHand: resultingQuantity };
+  }
+
+  async getFirstMovementAt(productID) {
+    const { rows } = await db.execute(
+      `select min(created_at) as first_at from stock_movements where product_id = ?`,
+      [productID],
+    );
+    return rows[0]?.first_at ?? null;
   }
 
   async getStockoutEventCount(productID, window) {

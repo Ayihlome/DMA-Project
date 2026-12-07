@@ -10,6 +10,7 @@ import type { KotaBuild, StarterPack, StarterSelection } from '../data/starterPa
 import type { AppState, BusinessKey, CategoryKey, FamilyDef, Product } from '../data/types'
 import type { Capability } from './capabilities'
 import { fabric } from './fabric'
+import { restaurant } from './restaurant'
 import { spaza } from './spaza'
 
 export type { Capability } from './capabilities'
@@ -39,9 +40,16 @@ export type Bundle = {
    * Fabric sells slowly and comes in rolls, so it looks further ahead than a spaza.
    */
   stock: { lowDays: number; restockDays: number }
+  /**
+   * Storage areas in the order a count walks them, each with the categories kept there unless a
+   * product says otherwise (Product.area). Empty = no areas: the count is one list.
+   */
+  areas: StorageArea[]
 }
 
-const BUNDLES: Record<BusinessKey, Bundle> = { spaza, fabric }
+export type StorageArea = { name: string; categories: CategoryKey[] }
+
+const BUNDLES: Record<BusinessKey, Bundle> = { spaza, fabric, restaurant }
 
 /** The shop's bundle. Shops saved before there was a choice are spazas. */
 export const bundleFor = (s: Pick<AppState, 'business'>): Bundle => BUNDLES[s.business ?? 'spaza'] ?? spaza

@@ -67,6 +67,8 @@ import {
   createSaveUnlinkedBarcodesUseCase,
   createSetBusinessUseCase,
   createSaveOffcutsUseCase,
+  createSaveStockTakesUseCase,
+  createSaveWasteUseCase,
 } from "./settings";
 import {
   createSavePurchaseOrdersUseCase,
@@ -193,6 +195,8 @@ const rawUseCases = {
   saveUnlinkedBarcodes: createSaveUnlinkedBarcodesUseCase({ deviceSettingsRepository }),
   setBusiness: createSetBusinessUseCase({ deviceSettingsRepository }),
   saveOffcuts: createSaveOffcutsUseCase({ deviceSettingsRepository }),
+  saveStockTakes: createSaveStockTakesUseCase({ deviceSettingsRepository }),
+  saveWaste: createSaveWasteUseCase({ deviceSettingsRepository }),
   savePurchaseOrders: createSavePurchaseOrdersUseCase({
     purchaseOrderRepository,
   }),

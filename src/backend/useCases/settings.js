@@ -130,6 +130,70 @@ export function createSaveOffcutsUseCase({ deviceSettingsRepository }) {
   };
 }
 
+const num = (n) => Number.isFinite(n);
+
+/**
+ * Replaces the saved stock takes (AppState.stockTakes), for the variance and food cost report.
+ * The stock each count set is already a stock_movements row; these keep what was expected and
+ * counted, which the movements alone don't.
+ *
+ * shortcut: kept on this phone only, like the other device settings, so a lost phone on the SQLite
+ * store loses the history (the local store backs it up whole). Move to Supabase before restaurants
+ * run on SQLite.
+ *
+ * Input:  { list: { id, at, full, lines: { productId, expected, counted, cost }[] }[] }
+ * Output: { success: true, list } | { success: false, errors: string[] }
+ */
+export function createSaveStockTakesUseCase({ deviceSettingsRepository }) {
+  return async function saveStockTakes(input) {
+    const list = input?.list;
+    const valid =
+      Array.isArray(list) &&
+      list.every(
+        (t) =>
+          typeof t?.id === "string" && num(t.at) && typeof t.full === "boolean" && Array.isArray(t.lines) &&
+          t.lines.every((l) => typeof l?.productId === "string" && num(l.expected) && num(l.counted) && num(l.cost)),
+      );
+    if (!valid) return { success: false, errors: ["list must be stock takes with counted lines"] };
+    try {
+      await deviceSettingsRepository.setJSON(SETTINGS_KEYS.stockTakes, list);
+      return { success: true, list };
+    } catch (error) {
+      return { success: false, errors: [error.message] };
+    }
+  };
+}
+
+const WASTE_REASONS = ["spoiled", "burnt", "dropped", "returned", "expired", "staff", "comp"];
+
+/**
+ * Replaces the waste log (AppState.waste). The stock it took off is stock_movements rows
+ * (reason "waste"), which sync like any other. Same shortcut as saveStockTakes.
+ *
+ * Input:  { list: { id, at, productId, qty, reason, lines: { productId, qty }[], value }[] }
+ * Output: { success: true, list } | { success: false, errors: string[] }
+ */
+export function createSaveWasteUseCase({ deviceSettingsRepository }) {
+  return async function saveWaste(input) {
+    const list = input?.list;
+    const valid =
+      Array.isArray(list) &&
+      list.every(
+        (w) =>
+          typeof w?.id === "string" && typeof w.productId === "string" && num(w.at) && num(w.qty) && w.qty > 0 &&
+          WASTE_REASONS.includes(w.reason) && num(w.value) && Array.isArray(w.lines) &&
+          w.lines.every((l) => typeof l?.productId === "string" && num(l.qty)),
+      );
+    if (!valid) return { success: false, errors: ["list must be waste entries with a reason and lines"] };
+    try {
+      await deviceSettingsRepository.setJSON(SETTINGS_KEYS.waste, list);
+      return { success: true, list };
+    } catch (error) {
+      return { success: false, errors: [error.message] };
+    }
+  };
+}
+
 /**
  * The day the owner goes shopping.
  *

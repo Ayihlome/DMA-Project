@@ -1,5 +1,6 @@
 import { db } from "../data/local/db";
 import { enqueueSync } from "../data/local/syncqueue";
+import { roundQty, STOCK_EPSILON } from "../lib/quantity";
 class SaleRepository {
   async recordSale({
     saleID,
@@ -21,7 +22,7 @@ class SaleRepository {
       );
     }
     const totalDeductions = [...deductionTotals].map(
-      ([productID, quantity]) => ({ productID, quantity }),
+      ([productID, quantity]) => ({ productID, quantity: roundQty(quantity) }),
     );
 
     const negativeStock = [];
@@ -37,7 +38,7 @@ class SaleRepository {
         const current = rows[0]?.quantity_on_hand;
         if (current == null)
           throw new Error(`No stock row for product ${productID}`);
-        if (current < quantity && !allowNegative)
+        if (current + STOCK_EPSILON < quantity && !allowNegative)
           throw new Error(`Insufficient stock for product ${productID}`);
       }
 
@@ -101,7 +102,7 @@ class SaleRepository {
           [productID],
         );
         const resultingQty = rows[0].quantity_on_hand;
-        if (resultingQty < 0) negativeStock.push(productID);
+        if (resultingQty < -STOCK_EPSILON) negativeStock.push(productID);
         const movementID = crypto.randomUUID();
 
         await tx.execute(
